@@ -11,6 +11,7 @@ const QVector<SupportedDevice>& DeviceDiscovery::supported() {
     // 3151:502D (Sharkfin/ROYUAN family) is deliberately absent: different protocol.
     static const QVector<SupportedDevice> s = {
         {"ATTACK SHARK X85", x85::kVid, x85::kPid, x85::kUsagePage, x85::kUsage},
+        {"ATTACK SHARK X85", x85::kVid, x85::kPidWireless, x85::kUsagePage, x85::kUsage},
     };
     return s;
 }

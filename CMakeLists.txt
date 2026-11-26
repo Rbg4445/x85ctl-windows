@@ -16,8 +16,14 @@ if(APPLE)
 endif()
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Test)
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(HIDAPI REQUIRED IMPORTED_TARGET hidapi)
+if(WIN32)
+  find_package(hidapi REQUIRED)
+  set(HIDAPI_TARGET hidapi::hidapi)
+else()
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(HIDAPI REQUIRED IMPORTED_TARGET hidapi)
+  set(HIDAPI_TARGET PkgConfig::HIDAPI)
+endif()
 option(KCC_BUILD_TESTS "Build unit tests" ON)
 
 # ---- core library (no UI) -------------------------------------------------
@@ -33,7 +39,7 @@ add_library(kcc_core STATIC
   src/ui/viewmodels/KeyboardLayoutModel.cpp)
 target_sources(kcc_core PRIVATE src/platform/GlobalHotkeys.h)   # header-only QObject: let AUTOMOC see it
 target_include_directories(kcc_core PUBLIC src)
-target_link_libraries(kcc_core PUBLIC Qt6::Core Qt6::Gui PkgConfig::HIDAPI)
+target_link_libraries(kcc_core PUBLIC Qt6::Core Qt6::Gui ${HIDAPI_TARGET})
 if(APPLE)
   target_sources(kcc_core PRIVATE src/platform/macos/MacPlatform.cpp src/platform/macos/GlobalHotkeysMac.mm src/ui/platform/TrayMac.mm)
   target_link_libraries(kcc_core PUBLIC "-framework Carbon" "-framework AppKit")
@@ -44,7 +50,7 @@ else()
 endif()
 
 # ---- app ------------------------------------------------------------------
-qt_add_executable(KeyboardControlCenter MACOSX_BUNDLE src/main.cpp)
+qt_add_executable(KeyboardControlCenter WIN32 MACOSX_BUNDLE src/main.cpp)
 if(APPLE)
   # App icon: the vendor app's own icon (RT_GROUP_ICON 107 in DeviceDriver.exe, 64 px) on a macOS tile.
   set(KCC_ICNS ${CMAKE_SOURCE_DIR}/ui/assets/icon/AppIcon.icns)
@@ -52,6 +58,8 @@ if(APPLE)
   target_sources(KeyboardControlCenter PRIVATE ${KCC_ICNS})
   target_sources(KeyboardControlCenter PRIVATE src/ui/platform/WindowChromeMac.mm)
   target_link_libraries(KeyboardControlCenter PRIVATE "-framework AppKit")
+elseif(WIN32)
+  target_sources(KeyboardControlCenter PRIVATE src/ui/platform/WindowChromeOther.cpp src/app.rc)
 else()
   target_sources(KeyboardControlCenter PRIVATE src/ui/platform/WindowChromeOther.cpp)
 endif()
@@ -69,6 +77,7 @@ qt_add_qml_module(KeyboardControlCenter URI KCC VERSION 1.0 QML_FILES ${KCC_QML}
                   RESOURCES ui/assets/x85.png ui/assets/icon/app-256.png ui/assets/icon/tray.png RESOURCE_PREFIX /)
 target_link_libraries(KeyboardControlCenter PRIVATE kcc_core Qt6::Quick Qt6::QuickControls2)
 set_target_properties(KeyboardControlCenter PROPERTIES
+  WIN32_EXECUTABLE TRUE
   OUTPUT_NAME "ATTACK SHARK Control Center"
   MACOSX_BUNDLE_GUI_IDENTIFIER org.kcc.KeyboardControlCenter
   MACOSX_BUNDLE_BUNDLE_NAME "ATTACK SHARK Control Center"

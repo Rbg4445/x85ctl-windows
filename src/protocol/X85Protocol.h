@@ -8,6 +8,7 @@ namespace kcc::x85 {
 
 inline constexpr uint16_t kVid = 0x0C45;
 inline constexpr uint16_t kPid = 0x8006;
+inline constexpr uint16_t kPidWireless = 0xFEFE;  // 2.4G receiver (65278)
 inline constexpr uint16_t kUsagePage = 0xFF13;
 inline constexpr uint16_t kUsage = 0x0001;
 
